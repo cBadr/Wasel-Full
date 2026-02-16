@@ -1,0 +1,165 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?
+  role          String    @default("USER") // USER, ADMIN
+  phone         String?
+  company       String?
+  jobTitle      String?
+  bio           String?
+  address       String?
+  city          String?
+  country       String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  accounts      Account[]
+  sessions      Session[]
+  orders        Order[]
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  image     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  services  Service[]
+}
+
+model Service {
+  id                  String   @id @default(cuid())
+  title               String
+  slug                String   @unique
+  description         String
+  price               Float
+  priceBeforeDiscount Float?
+  image               String?
+  keywords            String? // Comma separated
+  details             String? // Rich text
+  executionSteps      String? // Rich text
+  timeline            String? // Rich text or simple text
+  seoTitle            String?
+  seoDescription      String?
+  isFeatured          Boolean  @default(false)
+  categoryId          String
+  category            Category @relation(fields: [categoryId], references: [id])
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  orders              Order[]
+  averageRating       Float    @default(0.0)
+  reviewsCount        Int      @default(0)
+}
+
+model Partner {
+  id        String   @id @default(cuid())
+  name      String
+  logo      String
+  createdAt DateTime @default(now())
+}
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String
+  role      String?
+  content   String
+  avatar    String?
+  rating    Int      @default(5)
+  createdAt DateTime @default(now())
+}
+
+model Page {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  title          String
+  content        String // Rich text
+  seoTitle       String?
+  seoDescription String?
+  published      Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+
+model Order {
+  id        String   @id @default(cuid())
+  userId    String
+  serviceId String
+  status    String   @default("PENDING") // PENDING, UNDER_REVIEW, IN_PROGRESS, COMPLETED, CANCELLED
+  paymentStatus String @default("UNPAID") // UNPAID, PAID
+  amount    Float
+  notes     String?
+  details   String? // JSON or text details
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id])
+  service   Service  @relation(fields: [serviceId], references: [id])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String?
+  content   String
+  createdAt DateTime @default(now())
+  read      Boolean  @default(false)
+}
+
+model Setting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  type        String   @default("text") // text, longtext, image, boolean
+  group       String   @default("general") // general, social, contact
+  label       String?
+}
